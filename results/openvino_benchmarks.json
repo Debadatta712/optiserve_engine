@@ -1,0 +1,117 @@
+{
+  "openvino_version": "2026.5.1-23908-ab249a03430-releases/2026/5.1",
+  "nncf_version": "3.5.0",
+  "device": "CPU",
+  "warmup_iters": 20,
+  "bench_iters": 100,
+  "benchmarks": {
+    "yolov8s": {
+      "fp16": [
+        {
+          "batch_size": 1,
+          "p50_ms": 182.3274,
+          "p95_ms": 216.4988,
+          "p99_ms": 235.3057,
+          "throughput": 5.7548,
+          "peak_rss_mb": 1178.6289
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 511.7682,
+          "p95_ms": 815.7711,
+          "p99_ms": 831.5153,
+          "throughput": 7.0318,
+          "peak_rss_mb": 1386.3086
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 903.3874,
+          "p95_ms": 1511.4957,
+          "p99_ms": 1545.9277,
+          "throughput": 7.3696,
+          "peak_rss_mb": 1666.3008
+        }
+      ],
+      "int8": [
+        {
+          "batch_size": 1,
+          "p50_ms": 41.1693,
+          "p95_ms": 53.1895,
+          "p99_ms": 68.5463,
+          "throughput": 24.3103,
+          "peak_rss_mb": 1139.6484
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 231.715,
+          "p95_ms": 273.0501,
+          "p99_ms": 290.9236,
+          "throughput": 18.2313,
+          "peak_rss_mb": 1261.4062
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 324.9389,
+          "p95_ms": 500.5989,
+          "p99_ms": 539.7523,
+          "throughput": 23.7097,
+          "peak_rss_mb": 1418.2344
+        }
+      ]
+    },
+    "distilbert": {
+      "fp16": [
+        {
+          "batch_size": 1,
+          "p50_ms": 72.9057,
+          "p95_ms": 81.0264,
+          "p99_ms": 111.034,
+          "throughput": 13.497,
+          "peak_rss_mb": 1367.7109
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 184.0927,
+          "p95_ms": 308.5349,
+          "p99_ms": 326.1256,
+          "throughput": 18.8008,
+          "peak_rss_mb": 1389.9727
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 499.7995,
+          "p95_ms": 612.3902,
+          "p99_ms": 620.3656,
+          "throughput": 17.6355,
+          "peak_rss_mb": 1419.6641
+        }
+      ],
+      "int8": [
+        {
+          "batch_size": 1,
+          "p50_ms": 17.603,
+          "p95_ms": 21.2017,
+          "p99_ms": 26.0863,
+          "throughput": 59.1116,
+          "peak_rss_mb": 1327.918
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 55.4891,
+          "p95_ms": 76.6652,
+          "p99_ms": 100.2382,
+          "throughput": 69.2682,
+          "peak_rss_mb": 1340.625
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 110.5029,
+          "p95_ms": 142.3091,
+          "p99_ms": 164.2699,
+          "throughput": 71.1699,
+          "peak_rss_mb": 1356.5352
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "model": "distilbert-base-uncased-finetuned-sst-2-english",
+  "framework": "pytorch",
+  "precision": "fp32",
+  "device": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "pytorch_version": "2.14.0+cu130",
+  "cuda_version": "13.0",
+  "seq_len": 128,
+  "throughput_unit": "sequences/sec",
+  "warmup_iters": 20,
+  "bench_iters": 100,
+  "results": [
+    {
+      "batch_size": 1,
+      "p50_ms": 6.2385,
+      "p95_ms": 9.3691,
+      "p99_ms": 10.5139,
+      "throughput": 147.9635,
+      "peak_vram_mb": 269.7495
+    },
+    {
+      "batch_size": 4,
+      "p50_ms": 18.1187,
+      "p95_ms": 19.9728,
+      "p99_ms": 22.1565,
+      "throughput": 217.1803,
+      "peak_vram_mb": 282.6304
+    },
+    {
+      "batch_size": 8,
+      "p50_ms": 35.0199,
+      "p95_ms": 35.7584,
+      "p99_ms": 36.2491,
+      "throughput": 227.6126,
+      "peak_vram_mb": 298.2632
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "model": "yolov8s.pt",
+  "framework": "pytorch",
+  "precision": "fp32",
+  "device": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "pytorch_version": "2.14.0+cu130",
+  "cuda_version": "13.0",
+  "input_shape": [
+    null,
+    3,
+    640,
+    640
+  ],
+  "throughput_unit": "images/sec",
+  "warmup_iters": 20,
+  "bench_iters": 100,
+  "results": [
+    {
+      "batch_size": 1,
+      "p50_ms": 15.4374,
+      "p95_ms": 21.4144,
+      "p99_ms": 29.2482,
+      "throughput": 62.4595,
+      "peak_vram_mb": 85.0068
+    },
+    {
+      "batch_size": 4,
+      "p50_ms": 49.4784,
+      "p95_ms": 50.121,
+      "p99_ms": 56.0478,
+      "throughput": 80.3203,
+      "peak_vram_mb": 213.0693
+    },
+    {
+      "batch_size": 8,
+      "p50_ms": 94.8934,
+      "p95_ms": 95.6228,
+      "p99_ms": 110.5049,
+      "throughput": 83.9267,
+      "peak_vram_mb": 380.8193
+    }
+  ]
+}

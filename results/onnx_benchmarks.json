@@ -1,0 +1,159 @@
+{
+  "ort_version": "1.32.0",
+  "providers": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "warmup_iters": 20,
+  "bench_iters": 100,
+  "parity": {
+    "yolov8s": {
+      "CUDAExecutionProvider": {
+        "max_abs_diff": 0.80963134765625,
+        "cls_max_abs_diff": 6.877700798213482e-06,
+        "max_rel_diff": 0.005457284860312939,
+        "tolerance": 0.001,
+        "strict_max_abs_passed": false,
+        "cls_passed": true
+      },
+      "CUDAExecutionProvider (use_tf32=0)": {
+        "max_abs_diff": 0.001495361328125,
+        "cls_max_abs_diff": 1.4319084584712982e-08,
+        "max_rel_diff": 1.6342753951903433e-05,
+        "tolerance": 0.001,
+        "strict_max_abs_passed": false,
+        "cls_passed": true
+      },
+      "CPUExecutionProvider": {
+        "max_abs_diff": 0.0010986328125,
+        "cls_max_abs_diff": 1.3889426497826207e-07,
+        "max_rel_diff": 1.9021352272829972e-05,
+        "tolerance": 0.001,
+        "strict_max_abs_passed": false,
+        "cls_passed": true
+      }
+    },
+    "distilbert": {
+      "CUDAExecutionProvider": {
+        "max_abs_diff": 0.0004227161407470703,
+        "tolerance": 0.001,
+        "passed": true
+      },
+      "CPUExecutionProvider": {
+        "max_abs_diff": 9.5367431640625e-07,
+        "tolerance": 0.001,
+        "passed": true
+      }
+    }
+  },
+  "benchmarks": {
+    "yolov8s": {
+      "CUDAExecutionProvider": [
+        {
+          "batch_size": 1,
+          "p50_ms": 16.2697,
+          "p95_ms": 18.8234,
+          "p99_ms": 19.7187,
+          "throughput": 60.356,
+          "peak_mem_mb": 365.5273
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 56.2309,
+          "p95_ms": 57.315,
+          "p99_ms": 57.9724,
+          "throughput": 71.0331,
+          "peak_mem_mb": 749.5273
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 107.8584,
+          "p95_ms": 109.7221,
+          "p99_ms": 111.2686,
+          "throughput": 73.8388,
+          "peak_mem_mb": 749.5273
+        }
+      ],
+      "CPUExecutionProvider": [
+        {
+          "batch_size": 1,
+          "p50_ms": 94.0761,
+          "p95_ms": 100.4136,
+          "p99_ms": 107.8789,
+          "throughput": 10.6908,
+          "peak_mem_mb": 1777.0977
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 377.5108,
+          "p95_ms": 390.018,
+          "p99_ms": 402.2279,
+          "throughput": 10.6804,
+          "peak_mem_mb": 1953.5234
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 777.8071,
+          "p95_ms": 828.4818,
+          "p99_ms": 846.0717,
+          "throughput": 10.2701,
+          "peak_mem_mb": 2217.832
+        }
+      ]
+    },
+    "distilbert": {
+      "CUDAExecutionProvider": [
+        {
+          "batch_size": 1,
+          "p50_ms": 4.9276,
+          "p95_ms": 6.242,
+          "p99_ms": 6.7645,
+          "throughput": 195.5208,
+          "peak_mem_mb": 751.5273
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 14.6538,
+          "p95_ms": 15.1388,
+          "p99_ms": 16.0623,
+          "throughput": 271.6411,
+          "peak_mem_mb": 751.5273
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 26.7051,
+          "p95_ms": 27.1607,
+          "p99_ms": 27.2441,
+          "throughput": 299.1832,
+          "peak_mem_mb": 751.5273
+        }
+      ],
+      "CPUExecutionProvider": [
+        {
+          "batch_size": 1,
+          "p50_ms": 40.5937,
+          "p95_ms": 44.8506,
+          "p99_ms": 47.2436,
+          "throughput": 24.5677,
+          "peak_mem_mb": 1950.8672
+        },
+        {
+          "batch_size": 4,
+          "p50_ms": 148.4109,
+          "p95_ms": 162.8721,
+          "p99_ms": 165.916,
+          "throughput": 26.8721,
+          "peak_mem_mb": 1970.0117
+        },
+        {
+          "batch_size": 8,
+          "p50_ms": 302.5308,
+          "p95_ms": 318.1282,
+          "p99_ms": 332.3521,
+          "throughput": 26.4153,
+          "peak_mem_mb": 1991.0117
+        }
+      ]
+    }
+  }
+}
