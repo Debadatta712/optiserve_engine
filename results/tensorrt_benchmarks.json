@@ -1,0 +1,82 @@
+{
+  "tensorrt_version": "11.5.0.63",
+  "pytorch_version": "2.14.0+cu130",
+  "cuda_version": "13.0",
+  "device": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "precision": "fp16",
+  "idle_vram_baseline_mb": 143.0,
+  "warmup_iters": 20,
+  "bench_iters": 100,
+  "parity_vs_pytorch_fp32": {
+    "yolov8s": {
+      "max_abs_diff": 5.468994140625,
+      "cls_max_abs_diff": 1.7802754882723093e-05,
+      "max_rel_diff": 0.07086966931819916,
+      "finite": true
+    },
+    "distilbert": {
+      "max_abs_diff": 0.0036482810974121094,
+      "finite": true
+    }
+  },
+  "benchmarks": {
+    "yolov8s": [
+      {
+        "batch_size": 1,
+        "p50_ms": 3.1992,
+        "p95_ms": 3.7578,
+        "p99_ms": 3.8777,
+        "throughput": 306.241,
+        "peak_vram_mb": 330.5273,
+        "total_gpu_vram_used_mb": 473.5273
+      },
+      {
+        "batch_size": 4,
+        "p50_ms": 9.844,
+        "p95_ms": 10.1591,
+        "p99_ms": 10.3686,
+        "throughput": 404.5281,
+        "peak_vram_mb": 350.5273,
+        "total_gpu_vram_used_mb": 493.5273
+      },
+      {
+        "batch_size": 8,
+        "p50_ms": 18.7548,
+        "p95_ms": 18.9189,
+        "p99_ms": 19.0149,
+        "throughput": 426.4689,
+        "peak_vram_mb": 410.5273,
+        "total_gpu_vram_used_mb": 553.5273
+      }
+    ],
+    "distilbert": [
+      {
+        "batch_size": 1,
+        "p50_ms": 1.3177,
+        "p95_ms": 1.5483,
+        "p99_ms": 1.6198,
+        "throughput": 739.6876,
+        "peak_vram_mb": 324.5273,
+        "total_gpu_vram_used_mb": 467.5273
+      },
+      {
+        "batch_size": 4,
+        "p50_ms": 3.2511,
+        "p95_ms": 3.4393,
+        "p99_ms": 3.6524,
+        "throughput": 1216.2317,
+        "peak_vram_mb": 324.5273,
+        "total_gpu_vram_used_mb": 467.5273
+      },
+      {
+        "batch_size": 8,
+        "p50_ms": 6.4413,
+        "p95_ms": 6.6611,
+        "p99_ms": 6.7431,
+        "throughput": 1236.4653,
+        "peak_vram_mb": 324.5273,
+        "total_gpu_vram_used_mb": 467.5273
+      }
+    ]
+  }
+}
