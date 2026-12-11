@@ -11,10 +11,12 @@ import transformers.utils.import_utils as iu
 # Skip optional torchaudio if its global CUDA build mismatches PyTorch.
 tu.is_torchaudio_available = iu.is_torchaudio_available = lambda: False
 
+import cv2
 import nncf
 import numpy as np
 import openvino as ov
 import psutil
+from datasets import load_dataset
 from optimum.intel.openvino import (
     OVConfig,
     OVModelForSequenceClassification,
@@ -23,21 +25,39 @@ from optimum.intel.openvino import (
 )
 from transformers import AutoTokenizer
 from ultralytics import YOLO
+from ultralytics.data.augment import LetterBox
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from utils import compute_latency_stats, save_benchmark_json
 
 
-CALIBRATION_TEXTS = [
-    "This movie was surprisingly wonderful and deeply moving.",
-    "An absolute waste of time with terrible pacing and wooden acting.",
-    "Great cinematography, though the ending felt a bit rushed.",
-    "I loved every minute of the performance from the lead actor.",
-    "Boring, predictable, and far too long for what it tries to say.",
-    "A charming indie film with sharp dialogue and warm humor.",
-    "The script is messy and none of the jokes landed for me.",
-    "Solid entertainment from start to finish, definitely worth watching.",
-]
+COCO128_IMAGES_DIR = Path("datasets/coco128/images/train2017")
+
+
+def _load_yolo_calibration_samples(
+    images_dir: Path = COCO128_IMAGES_DIR,
+    img_size: int = 640,
+) -> list[np.ndarray]:
+    if not images_dir.exists():
+        raise FileNotFoundError(
+            f"COCO128 calibration images not found at {images_dir}. "
+            "Run Ultralytics coco128 dataset check first."
+        )
+    image_paths = sorted(images_dir.glob("*.jpg"))
+    if not image_paths:
+        raise RuntimeError(f"No .jpg images found in {images_dir}")
+
+    letterbox = LetterBox(new_shape=(img_size, img_size), auto=False)
+    samples: list[np.ndarray] = []
+    for img_path in image_paths:
+        img_bgr = cv2.imread(str(img_path))
+        if img_bgr is None:
+            raise RuntimeError(f"Failed to read calibration image: {img_path}")
+        img_lb = letterbox(image=img_bgr)
+        img_chw = img_lb[:, :, ::-1].transpose(2, 0, 1)  # BGR -> RGB, HWC -> CHW
+        tensor = np.ascontiguousarray(img_chw, dtype=np.float32) / 255.0
+        samples.append(tensor[None, ...])
+    return samples
 
 
 def export_yolov8_openvino(
@@ -74,12 +94,27 @@ def export_yolov8_openvino(
     ov_fp32_model = core.read_model(str(fp32_xml))
     input_name = ov_fp32_model.inputs[0].get_any_name()
 
-    rng = np.random.default_rng(42)
-    calib_samples = [
-        rng.random((1, 3, img_size, img_size), dtype=np.float32) for _ in range(32)
-    ]
+    calib_samples = _load_yolo_calibration_samples(img_size=img_size)
+    print(f"Loaded {len(calib_samples)} real COCO128 images for YOLOv8s INT8 calibration.")
     calib_dataset = nncf.Dataset(
         calib_samples, lambda sample: {input_name: sample}
+    )
+
+    # Keep the Detect head decode (DFL + Sigmoid + box/score concat) in float so one
+    # INT8 scale does not clip [0..640] box coordinates and [0..1] class scores together.
+    ignored_scope = nncf.IgnoredScope(
+        names=[
+            op.get_friendly_name()
+            for op in ov_fp32_model.get_ordered_ops()
+            if op.get_type_name() == "Sigmoid"
+            or op.get_friendly_name().startswith(
+                ("__module.model.22/", "__module.model.22.dfl")
+            )
+            or (
+                not op.get_friendly_name().startswith("__module.")
+                and op.get_type_name() not in {"Parameter", "Constant", "Result"}
+            )
+        ]
     )
 
     quantized_model = nncf.quantize(
@@ -87,10 +122,17 @@ def export_yolov8_openvino(
         calib_dataset,
         preset=nncf.QuantizationPreset.MIXED,
         subset_size=len(calib_samples),
+        ignored_scope=ignored_scope,
     )
     int8_dir.mkdir(parents=True, exist_ok=True)
     int8_xml = int8_dir / "yolov8s.xml"
     ov.save_model(quantized_model, str(int8_xml))
+
+    src_meta = fp32_tmp_dir / "metadata.yaml"
+    if src_meta.exists():
+        meta_text = src_meta.read_text(encoding="utf-8")
+        (int8_dir / "metadata.yaml").write_text(meta_text, encoding="utf-8")
+
     shutil.rmtree(fp32_tmp_dir, ignore_errors=True)
     print(f"Exported YOLOv8s OpenVINO INT8 (NNCF) -> {int8_xml}")
 
@@ -101,6 +143,7 @@ def export_distilbert_openvino(
     model_name: str = "distilbert-base-uncased-finetuned-sst-2-english",
     base_dir: Path = Path("models/openvino"),
     seq_len: int = 128,
+    num_calib_samples: int = 256,
 ) -> dict[str, Path]:
     fp16_dir = base_dir / "distilbert_fp16"
     int8_dir = base_dir / "distilbert_int8"
@@ -131,7 +174,12 @@ def export_distilbert_openvino(
         compile=False,
     )
     tokenizer = AutoTokenizer.from_pretrained(model_name, local_files_only=True)
-    texts = (CALIBRATION_TEXTS * 4)[:32]
+    sst2_train = load_dataset("nyu-mll/glue", "sst2", split="train")
+    calib_texts = list(
+        sst2_train.shuffle(seed=42).select(range(num_calib_samples))["sentence"]
+    )
+    print(f"Loaded {len(calib_texts)} real SST-2 train samples for DistilBERT INT8 calibration.")
+
     encoded = [
         tokenizer(
             text,
@@ -140,7 +188,7 @@ def export_distilbert_openvino(
             max_length=seq_len,
             return_tensors="np",
         )
-        for text in texts
+        for text in calib_texts
     ]
     calib_dataset = nncf.Dataset(
         encoded,
@@ -152,7 +200,11 @@ def export_distilbert_openvino(
 
     quantizer = OVQuantizer.from_pretrained(ov_fp32)
     ov_quant_config = OVConfig(
-        quantization_config=OVQuantizationConfig(bits=8, model_type="transformer")
+        quantization_config=OVQuantizationConfig(
+            bits=8,
+            model_type="transformer",
+            num_samples=num_calib_samples,
+        )
     )
     quantizer.quantize(
         calibration_dataset=calib_dataset,

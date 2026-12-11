@@ -1,0 +1,57 @@
+{
+  "retention_threshold": 0.01,
+  "distilbert_sst2": {
+    "pytorch_fp32": {
+      "device": "cuda",
+      "accuracy": 0.91055,
+      "f1_score": 0.913717
+    },
+    "onnx_fp32": {
+      "provider": "CUDAExecutionProvider (fp32)",
+      "accuracy": 0.91055,
+      "f1_score": 0.913717
+    },
+    "openvino_int8": {
+      "device": "CPU",
+      "accuracy": 0.905963,
+      "f1_score": 0.909292
+    },
+    "int8_drop_vs_pytorch": {
+      "accuracy_drop": 0.004587,
+      "f1_drop": 0.004425,
+      "threshold": 0.01,
+      "passed": true
+    },
+    "num_samples": 872,
+    "seq_len": 128
+  },
+  "yolov8s_coco128": {
+    "pytorch_fp32": {
+      "model_path": "yolov8s.pt",
+      "device": "0",
+      "mAP50": 0.763264,
+      "mAP50_95": 0.589687
+    },
+    "onnx_fp32": {
+      "model_path": "models\\yolov8s.onnx",
+      "device": "0",
+      "mAP50": 0.763288,
+      "mAP50_95": 0.589733
+    },
+    "openvino_int8": {
+      "model_path": "models\\openvino\\yolov8s_int8",
+      "device": "cpu",
+      "mAP50": 0.768061,
+      "mAP50_95": 0.589663
+    },
+    "int8_drop_vs_pytorch": {
+      "mAP50_drop": -0.004797,
+      "mAP50_95_drop": 2.4e-05,
+      "threshold": 0.01,
+      "passed": true
+    },
+    "dataset": "coco128.yaml",
+    "imgsz": 640
+  },
+  "overall_gate_passed": true
+}

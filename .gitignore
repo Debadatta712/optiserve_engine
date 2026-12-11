@@ -5,3 +5,5 @@ __pycache__/
 *.onnx
 models/
 *.engine
+datasets/
+runs/
