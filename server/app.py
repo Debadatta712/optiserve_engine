@@ -1,3 +1,4 @@
+import asyncio
 import io
 import os
 from contextlib import asynccontextmanager
@@ -31,6 +32,11 @@ async def _warmup_batchers(
                 await bert_batcher.warmup(
                     bert_batcher.engine.predict_batch, ["OptiServe warmup pass."] * bs
                 )
+
+
+def _decode_image_bytes(raw_bytes: bytes) -> Image.Image:
+    pil_img = Image.open(io.BytesIO(raw_bytes))
+    return pil_img.convert("RGB")
 
 
 def create_app() -> FastAPI:
@@ -101,8 +107,7 @@ def create_app() -> FastAPI:
         if not raw_bytes:
             raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
         try:
-            pil_img = Image.open(io.BytesIO(raw_bytes))
-            pil_img = pil_img.convert("RGB")
+            pil_img = await asyncio.to_thread(_decode_image_bytes, raw_bytes)
         except (UnidentifiedImageError, OSError, ValueError) as exc:
             raise HTTPException(
                 status_code=400, detail=f"Invalid image bytes: {exc}"

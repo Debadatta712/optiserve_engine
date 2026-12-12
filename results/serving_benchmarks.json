@@ -1,0 +1,220 @@
+{
+  "backend": "tensorrt",
+  "duration_per_level_s": 5.0,
+  "concurrency_levels": [
+    1,
+    8,
+    16,
+    32
+  ],
+  "configs": {
+    "no_batching": {
+      "max_batch_size": 1,
+      "max_wait_ms": 1.0,
+      "sentiment": [
+        {
+          "concurrency": 1,
+          "duration_s": 5.004,
+          "total_requests": 175,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 34.97,
+          "p50_ms": 28.31,
+          "p95_ms": 33.41,
+          "p99_ms": 43.61,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 8,
+          "duration_s": 5.037,
+          "total_requests": 309,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 61.34,
+          "p50_ms": 104.53,
+          "p95_ms": 282.3,
+          "p99_ms": 559.09,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 16,
+          "duration_s": 5.246,
+          "total_requests": 174,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 33.17,
+          "p50_ms": 237.08,
+          "p95_ms": 1371.54,
+          "p99_ms": 2059.1,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 32,
+          "duration_s": 5.763,
+          "total_requests": 157,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 27.24,
+          "p50_ms": 878.78,
+          "p95_ms": 2992.18,
+          "p99_ms": 3564.58,
+          "mean_batch_size": 1.0
+        }
+      ],
+      "yolo": [
+        {
+          "concurrency": 1,
+          "duration_s": 5.01,
+          "total_requests": 87,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 17.36,
+          "p50_ms": 58.29,
+          "p95_ms": 63.08,
+          "p99_ms": 64.51,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 8,
+          "duration_s": 5.19,
+          "total_requests": 218,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 42.0,
+          "p50_ms": 166.15,
+          "p95_ms": 259.88,
+          "p99_ms": 306.29,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 16,
+          "duration_s": 5.419,
+          "total_requests": 147,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 27.13,
+          "p50_ms": 307.83,
+          "p95_ms": 1796.41,
+          "p99_ms": 2891.2,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 32,
+          "duration_s": 5.741,
+          "total_requests": 124,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 21.6,
+          "p50_ms": 779.3,
+          "p95_ms": 4282.03,
+          "p99_ms": 5357.86,
+          "mean_batch_size": 1.0
+        }
+      ]
+    },
+    "dynamic_batching": {
+      "max_batch_size": 8,
+      "max_wait_ms": 12.0,
+      "sentiment": [
+        {
+          "concurrency": 1,
+          "duration_s": 5.044,
+          "total_requests": 79,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 15.66,
+          "p50_ms": 64.79,
+          "p95_ms": 71.37,
+          "p99_ms": 73.07,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 8,
+          "duration_s": 5.089,
+          "total_requests": 245,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 48.14,
+          "p50_ms": 128.42,
+          "p95_ms": 374.18,
+          "p99_ms": 529.07,
+          "mean_batch_size": 2.95
+        },
+        {
+          "concurrency": 16,
+          "duration_s": 5.157,
+          "total_requests": 216,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 41.88,
+          "p50_ms": 197.2,
+          "p95_ms": 1323.68,
+          "p99_ms": 2077.91,
+          "mean_batch_size": 2.5
+        },
+        {
+          "concurrency": 32,
+          "duration_s": 5.729,
+          "total_requests": 168,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 29.33,
+          "p50_ms": 588.82,
+          "p95_ms": 3249.49,
+          "p99_ms": 4406.25,
+          "mean_batch_size": 1.85
+        }
+      ],
+      "yolo": [
+        {
+          "concurrency": 1,
+          "duration_s": 5.074,
+          "total_requests": 60,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 11.83,
+          "p50_ms": 81.52,
+          "p95_ms": 107.71,
+          "p99_ms": 114.31,
+          "mean_batch_size": 1.0
+        },
+        {
+          "concurrency": 8,
+          "duration_s": 5.181,
+          "total_requests": 169,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 32.62,
+          "p50_ms": 211.96,
+          "p95_ms": 388.38,
+          "p99_ms": 535.78,
+          "mean_batch_size": 4.23
+        },
+        {
+          "concurrency": 16,
+          "duration_s": 5.41,
+          "total_requests": 185,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 34.2,
+          "p50_ms": 364.3,
+          "p95_ms": 956.87,
+          "p99_ms": 1464.72,
+          "mean_batch_size": 4.37
+        },
+        {
+          "concurrency": 32,
+          "duration_s": 5.906,
+          "total_requests": 135,
+          "errors": 0,
+          "error_rate": 0.0,
+          "rps": 22.86,
+          "p50_ms": 496.99,
+          "p95_ms": 4620.03,
+          "p99_ms": 5628.4,
+          "mean_batch_size": 2.08
+        }
+      ]
+    }
+  }
+}

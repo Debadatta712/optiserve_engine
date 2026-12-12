@@ -82,9 +82,17 @@ class DynamicBatcher:
 
             batch: list[tuple[Any, float, asyncio.Future]] = [first_entry]
             shutdown_requested = False
-            deadline = time.perf_counter() + (self.max_wait_ms / 1000.0)
 
-            while len(batch) < self.max_batch_size:
+            # Drain any already-queued items immediately without timer overhead.
+            while len(batch) < self.max_batch_size and not self._queue.empty():
+                next_entry = self._queue.get_nowait()
+                if next_entry is None:
+                    shutdown_requested = True
+                    break
+                batch.append(next_entry)
+
+            deadline = time.perf_counter() + (self.max_wait_ms / 1000.0)
+            while len(batch) < self.max_batch_size and not shutdown_requested:
                 remaining = deadline - time.perf_counter()
                 if remaining <= 0:
                     break
