@@ -7,38 +7,44 @@ from typing import Any, Literal
 
 os.environ.setdefault("OPENVINO_TELEMETRY_OPTOUT", "1")
 
-import transformers.utils as tu
-import transformers.utils.import_utils as iu
+try:
+    import transformers.utils as tu
+    import transformers.utils.import_utils as iu
 
-# Skip optional torchaudio if its global CUDA build mismatches PyTorch.
-tu.is_torchaudio_available = iu.is_torchaudio_available = lambda: False
+    # Skip optional torchaudio if its global CUDA build mismatches PyTorch.
+    tu.is_torchaudio_available = iu.is_torchaudio_available = lambda: False
+except ImportError:
+    pass
 
 import numpy as np
 import openvino as ov
-import tensorrt as trt
-import torch
 
 
 BackendType = Literal["tensorrt", "openvino"]
-
-TRT_TO_TORCH_DTYPE: dict[trt.DataType, torch.dtype] = {
-    trt.float32: torch.float32,
-    trt.float16: torch.float16,
-    trt.int32: torch.int32,
-    trt.int64: torch.int64,
-    trt.int8: torch.int8,
-    trt.bool: torch.bool,
-}
 
 
 class TensorRTRunner:
     """Thread-safe TensorRT 11 runner with pre-allocated max-batch GPU/pinned buffers."""
 
     def __init__(self, engine_path: Path, max_batch_size: int = 8) -> None:
+        import tensorrt as trt
+        import torch
+
         if not torch.cuda.is_available():
             raise RuntimeError("CUDA GPU is required for TensorRT backend.")
         if not engine_path.exists():
             raise FileNotFoundError(f"TensorRT engine not found: {engine_path}")
+
+        self._trt = trt
+        self._torch = torch
+        trt_to_torch_dtype: dict[Any, Any] = {
+            trt.float32: torch.float32,
+            trt.float16: torch.float16,
+            trt.int32: torch.int32,
+            trt.int64: torch.int64,
+            trt.int8: torch.int8,
+            trt.bool: torch.bool,
+        }
 
         torch.cuda.set_device(0)
         self.logger = trt.Logger(trt.Logger.WARNING)
@@ -62,10 +68,10 @@ class TensorRTRunner:
             else:
                 self.output_names.append(name)
 
-        self._gpu_inputs: dict[str, torch.Tensor] = {}
-        self._host_inputs: dict[str, torch.Tensor] = {}
-        self._gpu_outputs: dict[str, torch.Tensor] = {}
-        self._host_outputs: dict[str, torch.Tensor] = {}
+        self._gpu_inputs: dict[str, Any] = {}
+        self._host_inputs: dict[str, Any] = {}
+        self._gpu_outputs: dict[str, Any] = {}
+        self._host_outputs: dict[str, Any] = {}
 
         # Pre-allocate reusable max-batch GPU + pinned host buffers to avoid per-call cudaMalloc.
         for name in self.input_names:
@@ -73,7 +79,7 @@ class TensorRTRunner:
             capped_bs = min(max_batch_size, int(prof_max[0]))
             self.max_batch_size = capped_bs
             max_shape = (capped_bs, *prof_max[1:])
-            dtype = TRT_TO_TORCH_DTYPE[self.engine.get_tensor_dtype(name)]
+            dtype = trt_to_torch_dtype[self.engine.get_tensor_dtype(name)]
             self._gpu_inputs[name] = torch.empty(max_shape, dtype=dtype, device="cuda:0")
             self._host_inputs[name] = torch.empty(max_shape, dtype=dtype, pin_memory=True)
             self.context.set_input_shape(name, max_shape)
@@ -81,7 +87,7 @@ class TensorRTRunner:
 
         for name in self.output_names:
             max_out_shape = tuple(self.context.get_tensor_shape(name))
-            dtype = TRT_TO_TORCH_DTYPE[self.engine.get_tensor_dtype(name)]
+            dtype = trt_to_torch_dtype[self.engine.get_tensor_dtype(name)]
             self._gpu_outputs[name] = torch.empty(max_out_shape, dtype=dtype, device="cuda:0")
             self._host_outputs[name] = torch.empty(max_out_shape, dtype=dtype, pin_memory=True)
             self.context.set_tensor_address(name, int(self._gpu_outputs[name].data_ptr()))
@@ -89,13 +95,13 @@ class TensorRTRunner:
     def _ensure_thread_cuda_device(self) -> None:
         tid = threading.get_ident()
         if tid not in self._bound_threads:
-            torch.cuda.set_device(0)
+            self._torch.cuda.set_device(0)
             self._bound_threads.add(tid)
 
     def run_numpy(self, inputs: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
         with self._lock:
             self._ensure_thread_cuda_device()
-            with torch.cuda.stream(self.stream):
+            with self._torch.cuda.stream(self.stream):
                 for name in self.input_names:
                     arr = np.ascontiguousarray(inputs[name])
                     batch_size = arr.shape[0]
@@ -148,8 +154,8 @@ class TensorRTRunner:
             if hasattr(self, "runtime"):
                 del self.runtime
             gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+            if self._torch.cuda.is_available():
+                self._torch.cuda.empty_cache()
 
 
 class OpenVINORunner:

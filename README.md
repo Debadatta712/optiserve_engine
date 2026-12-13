@@ -46,6 +46,7 @@ OptiServe decouples HTTP request handling from GPU/CPU inference execution using
 | `benchmarks/` | Baseline PyTorch FP32 scripts, ONNX/OpenVINO/TensorRT export & benchmark pipelines, `eval_accuracy.py` retention gate, and shared CUDA timing helpers (`utils.py`) |
 | `engines/` | Unified inference wrappers (`YoloEngine`, `DistilBertEngine`), thread-safe `TensorRTRunner` & `OpenVINORunner` (`base.py`), and multi-backend `smoke_test.py` |
 | `server/` | FastAPI app (`app.py`), `asyncio` micro-batcher (`batcher.py`), Pydantic v2 schemas (`schemas.py`), and concurrent HTTP integration test (`test_server.py`) |
+| `static/` | Single-file dark-mode telemetry UI (`index.html`) served at `GET /` |
 | `loadtest/` | Locust load-test definition (`locustfile.py`) and closed-loop serving benchmark harness (`benchmark_serving.py`) |
 | `results/` | Reproducible JSON outputs from every offline, accuracy, and HTTP serving benchmark |
 
@@ -233,4 +234,23 @@ curl -X POST http://127.0.0.1:8000/predict/yolo \
 
 # Interactive Locust load test (with uvicorn running on port 8000)
 .\.venv\Scripts\locust.exe -f loadtest\locustfile.py --host http://127.0.0.1:8000
+```
+
+Then open `http://127.0.0.1:8000/` for the built-in dark-mode inference & telemetry UI (or `http://127.0.0.1:8000/docs` for Swagger UI).
+
+---
+
+## 5. Docker Deployment (CPU / Hugging Face Spaces)
+
+The CPU container uses `python:3.11-slim`, lean dependencies from `requirements-docker.txt` (zero CUDA/PyTorch/TensorRT overhead), non-root UID `1000`, and serves the OpenVINO INT8 models (`models/openvino/yolov8s_int8/` and `models/openvino/distilbert_int8/`) on port `7860` by default.
+
+```bash
+# Build the lean CPU image
+docker build -t optiserve-engine:cpu .
+
+# Run on default port 7860 (Hugging Face Spaces compatible)
+docker run --rm -p 7860:7860 optiserve-engine:cpu
+
+# Or override the port (e.g., 8000)
+docker run --rm -e PORT=8000 -p 8000:8000 optiserve-engine:cpu
 ```

@@ -1,0 +1,17 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+datasets/
+runs/
+benchmarks/
+loadtest/
+results/
+models/tensorrt/
+models/openvino/yolov8s_fp16/
+models/openvino/distilbert_fp16/
+*.engine
+*.plan
+*.pt
+*.onnx
+*.log

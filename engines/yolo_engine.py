@@ -4,8 +4,6 @@ from typing import Any
 
 import cv2
 import numpy as np
-import torch
-import torchvision
 import yaml
 from PIL import Image
 
@@ -79,6 +77,48 @@ def _letterbox_rgb(
         resized, top, bottom, left, right, cv2.BORDER_CONSTANT, value=pad_color
     )
     return padded, ratio, left, top, orig_w, orig_h
+
+
+def _batched_nms_numpy(
+    boxes_xyxy: np.ndarray,
+    scores: np.ndarray,
+    class_ids: np.ndarray,
+    iou_thres: float,
+) -> np.ndarray:
+    """Class-aware Non-Maximum Suppression in pure NumPy, sorted by descending score."""
+    if len(scores) == 0:
+        return np.empty((0,), dtype=np.int64)
+
+    max_coord = float(np.max(boxes_xyxy)) + 1.0
+    offsets = class_ids.astype(np.float32) * max_coord
+    shifted = boxes_xyxy.astype(np.float32) + offsets[:, None]
+
+    x1 = shifted[:, 0]
+    y1 = shifted[:, 1]
+    x2 = shifted[:, 2]
+    y2 = shifted[:, 3]
+    areas = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)
+
+    order = np.argsort(-scores, kind="mergesort")
+    keep: list[int] = []
+
+    while order.size > 0:
+        idx = int(order[0])
+        keep.append(idx)
+        if order.size == 1:
+            break
+        rest = order[1:]
+        xx1 = np.maximum(x1[idx], x1[rest])
+        yy1 = np.maximum(y1[idx], y1[rest])
+        xx2 = np.minimum(x2[idx], x2[rest])
+        yy2 = np.minimum(y2[idx], y2[rest])
+
+        inter = np.maximum(0.0, xx2 - xx1) * np.maximum(0.0, yy2 - yy1)
+        union = areas[idx] + areas[rest] - inter
+        iou = np.where(union > 0.0, inter / union, 0.0)
+        order = rest[iou <= iou_thres]
+
+    return np.array(keep, dtype=np.int64)
 
 
 class YoloEngine(BaseInferenceEngine):
@@ -161,17 +201,18 @@ class YoloEngine(BaseInferenceEngine):
                 axis=1,
             )
 
-            nms_idx = torchvision.ops.batched_nms(
-                torch.from_numpy(boxes_xyxy.astype(np.float32)),
-                torch.from_numpy(kept_scores.astype(np.float32)),
-                torch.from_numpy(kept_classes.astype(np.int64)),
-                self.iou_thres,
-            ).numpy()
+            nms_idx = _batched_nms_numpy(
+                boxes_xyxy, kept_scores, kept_classes, self.iou_thres
+            )
 
             # Rescale to original image coordinates and clamp to [0, orig_w/orig_h]
             final_boxes = boxes_xyxy[nms_idx].copy()
-            final_boxes[:, [0, 2]] = np.clip((final_boxes[:, [0, 2]] - pad_w) / ratio, 0.0, float(orig_w))
-            final_boxes[:, [1, 3]] = np.clip((final_boxes[:, [1, 3]] - pad_h) / ratio, 0.0, float(orig_h))
+            final_boxes[:, [0, 2]] = np.clip(
+                (final_boxes[:, [0, 2]] - pad_w) / ratio, 0.0, float(orig_w)
+            )
+            final_boxes[:, [1, 3]] = np.clip(
+                (final_boxes[:, [1, 3]] - pad_h) / ratio, 0.0, float(orig_h)
+            )
 
             final_scores = kept_scores[nms_idx]
             final_classes = kept_classes[nms_idx]

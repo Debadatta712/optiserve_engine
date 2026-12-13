@@ -2,9 +2,11 @@ import asyncio
 import io
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 
 from engines import DistilBertEngine, YoloEngine
@@ -75,6 +77,13 @@ def create_app() -> FastAPI:
             bert_engine.close()
 
     app = FastAPI(title="OptiServe Engine", version="1.0.0", lifespan=lifespan)
+    static_index = Path(__file__).resolve().parent.parent / "static" / "index.html"
+
+    @app.get("/", include_in_schema=False)
+    async def index() -> FileResponse:
+        if not static_index.exists():
+            raise HTTPException(status_code=404, detail="UI bundle not found.")
+        return FileResponse(static_index)
 
     @app.get("/health", response_model=HealthResponse)
     async def health(request: Request) -> HealthResponse:

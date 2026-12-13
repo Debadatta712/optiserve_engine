@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OptiServe Engine — Inference Telemetry</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --surface: #0f1623;
+      --surface-2: #161f30;
+      --border: #233047;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #111c33 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .dot.ok {
+      background: var(--emerald);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+
+    .dot.err { background: var(--rose); }
+
+    .docs-link {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .docs-link:hover { background: rgba(34, 211, 238, 0.18); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 540px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .card-title { font-size: 1rem; font-weight: 600; }
+
+    .endpoint-tag {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-family: var(--sans);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--cyan); }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sample-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .sample-btn:hover { color: var(--text); border-color: var(--cyan); }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+      border: none;
+      color: #04101d;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      align-self: flex-start;
+    }
+
+    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .dropzone.drag { border-color: var(--cyan); background: rgba(34, 211, 238, 0.06); }
+    .dropzone p { font-size: 0.86rem; color: var(--muted); }
+    .dropzone strong { color: var(--cyan); }
+
+    .canvas-wrap {
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 220px;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      display: none;
+    }
+
+    .placeholder { color: var(--muted); font-size: 0.82rem; font-family: var(--mono); }
+
+    .result-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sentiment-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .badge.pos { background: rgba(16, 185, 129, 0.16); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge.neg { background: rgba(244, 63, 94, 0.16); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: #0a101b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.25s ease;
+    }
+
+    .scores-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .telemetry-title {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 8px;
+    }
+
+    .metric {
+      background: #0b111c;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .metric-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .det-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .det-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 6px 8px;
+      background: #0b111c;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .err-msg {
+      color: var(--rose);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          <h1>OptiServe Engine</h1>
+          <div class="subtitle">Multi-Backend Inference &amp; Dynamic Micro-Batching Telemetry</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="health-pill" id="health-pill">
+          <span class="dot" id="health-dot"></span>
+          <span id="health-text">checking /health...</span>
+        </div>
+        <a class="docs-link" href="/docs" target="_blank" rel="noopener">Swagger /docs ↗</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Sentiment Analysis Panel -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">DistilBERT Sentiment Analysis</span>
+          <span class="endpoint-tag">POST /predict/sentiment</span>
+        </div>
+
+        <textarea id="sentiment-input" placeholder="Enter text to classify sentiment...">This movie was an absolute masterpiece with brilliant acting and pacing.</textarea>
+
+        <div class="samples">
+          <button class="sample-btn" data-text="This movie was an absolute masterpiece with brilliant acting and pacing.">Positive review</button>
+          <button class="sample-btn" data-text="Terrible experience from start to finish, completely broken and frustrating.">Negative review</button>
+          <button class="sample-btn" data-text="Great cinematography and score, though the final act felt a bit rushed.">Mixed review</button>
+        </div>
+
+        <button class="primary-btn" id="sentiment-btn">Run Sentiment Inference</button>
+        <div class="err-msg" id="sentiment-err"></div>
+
+        <div class="result-box" id="sentiment-result" style="display:none;">
+          <div class="sentiment-top">
+            <span class="badge pos" id="sentiment-badge">POSITIVE</span>
+            <span style="font-family: var(--mono); font-size: 0.9rem;" id="sentiment-conf">99.9%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="sentiment-bar"></div></div>
+          <div class="scores-row">
+            <span id="score-pos">POSITIVE: -</span>
+            <span id="score-neg">NEGATIVE: -</span>
+          </div>
+          <div class="telemetry-title">Latency Telemetry</div>
+          <div class="telemetry-grid" id="sentiment-telemetry"></div>
+        </div>
+      </section>
+
+      <!-- YOLOv8s Object Detection Panel -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">YOLOv8s Object Detection</span>
+          <span class="endpoint-tag">POST /predict/yolo</span>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="yolo-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden />
+          <p><strong>Click to upload</strong> or drag &amp; drop an image (<code>.jpg</code>, <code>.png</code>, <code>.webp</code>)</p>
+          <p id="file-name" style="margin-top:6px; font-family:var(--mono); font-size:0.75rem;"></p>
+        </div>
+
+        <button class="primary-btn" id="yolo-btn" disabled>Run Object Detection</button>
+        <div class="err-msg" id="yolo-err"></div>
+
+        <div class="canvas-wrap">
+          <span class="placeholder" id="canvas-placeholder">No image loaded</span>
+          <canvas id="yolo-canvas"></canvas>
+        </div>
+
+        <div class="result-box" id="yolo-result" style="display:none;">
+          <div class="telemetry-title" id="det-count">Detections (0)</div>
+          <div class="det-list" id="det-list"></div>
+          <div class="telemetry-title">Latency Telemetry</div>
+          <div class="telemetry-grid" id="yolo-telemetry"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE = [
+      "#22d3ee", "#10b981", "#f59e0b", "#a78bfa",
+      "#f43f5e", "#38bdf8", "#34d399", "#fb7185"
+    ];
+
+    function renderTelemetry(containerEl, t) {
+      const items = [
+        ["backend", t.backend],
+        ["batch_size", t.batch_size],
+        ["queue_wait_ms", `${t.queue_wait_ms.toFixed(2)} ms`],
+        ["preprocess_ms", `${t.preprocess_ms.toFixed(2)} ms`],
+        ["inference_ms", `${t.inference_ms.toFixed(2)} ms`],
+        ["postprocess_ms", `${t.postprocess_ms.toFixed(2)} ms`],
+        ["total_ms", `${t.total_ms.toFixed(2)} ms`],
+      ];
+      containerEl.innerHTML = items.map(([k, v]) => `
+        <div class="metric">
+          <div class="metric-label">${k}</div>
+          <div class="metric-val">${v}</div>
+        </div>
+      `).join("");
+    }
+
+    async function refreshHealth() {
+      const dot = document.getElementById("health-dot");
+      const txt = document.getElementById("health-text");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        dot.className = "dot ok";
+        txt.textContent = `${data.status.toUpperCase()} · ${data.backend} · [${data.models_loaded.join(", ")}] · B<=${data.max_batch_size}`;
+      } catch (err) {
+        dot.className = "dot err";
+        txt.textContent = `offline (${err.message})`;
+      }
+    }
+
+    // Sentiment panel
+    document.querySelectorAll(".sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("sentiment-input").value = btn.dataset.text;
+      });
+    });
+
+    document.getElementById("sentiment-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("sentiment-btn");
+      const errEl = document.getElementById("sentiment-err");
+      const boxEl = document.getElementById("sentiment-result");
+      const text = document.getElementById("sentiment-input").value;
+
+      errEl.style.display = "none";
+      btn.disabled = true;
+      try {
+        const res = await fetch("/predict/sentiment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        const badge = document.getElementById("sentiment-badge");
+        badge.textContent = data.label;
+        badge.className = `badge ${data.label === "POSITIVE" ? "pos" : "neg"}`;
+
+        const pct = (data.confidence * 100).toFixed(2);
+        document.getElementById("sentiment-conf").textContent = `${pct}%`;
+        document.getElementById("sentiment-bar").style.width = `${pct}%`;
+        document.getElementById("score-pos").textContent = `POSITIVE: ${(data.scores.POSITIVE * 100).toFixed(2)}%`;
+        document.getElementById("score-neg").textContent = `NEGATIVE: ${(data.scores.NEGATIVE * 100).toFixed(2)}%`;
+
+        renderTelemetry(document.getElementById("sentiment-telemetry"), data.telemetry);
+        boxEl.style.display = "flex";
+      } catch (err) {
+        errEl.textContent = `Error: ${err.message}`;
+        errEl.style.display = "block";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // YOLO panel
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("yolo-file");
+    const yoloBtn = document.getElementById("yolo-btn");
+    const canvas = document.getElementById("yolo-canvas");
+    const placeholder = document.getElementById("canvas-placeholder");
+    let selectedFile = null;
+    let loadedImg = null;
+
+    function handleFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById("file-name").textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      yoloBtn.disabled = false;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImg = img;
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          placeholder.style.display = "none";
+          canvas.style.display = "block";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    function drawDetections(detections, imageSize) {
+      if (!loadedImg) return;
+      const [w, h] = imageSize && imageSize.length === 2 ? imageSize : [loadedImg.naturalWidth, loadedImg.naturalHeight];
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(loadedImg, 0, 0, w, h);
+
+      const scaleRef = Math.max(w, h);
+      const lineWidth = Math.max(2, Math.round(scaleRef / 260));
+      const fontSize = Math.max(12, Math.round(scaleRef / 42));
+      ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
+
+      detections.forEach((det) => {
+        const [x1, y1, x2, y2] = det.box;
+        const color = PALETTE[det.class_id % PALETTE.length];
+        const label = `${det.class_name} ${(det.confidence * 100).toFixed(1)}%`;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+        const textW = ctx.measureText(label).width;
+        const padX = 6;
+        const boxH = fontSize + 8;
+        const labelY = y1 - boxH >= 0 ? y1 - boxH : y1;
+
+        ctx.fillStyle = color;
+        ctx.fillRect(x1, labelY, textW + padX * 2, boxH);
+        ctx.fillStyle = "#061018";
+        ctx.fillText(label, x1 + padX, labelY + fontSize + 1);
+      });
+    }
+
+    yoloBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      const errEl = document.getElementById("yolo-err");
+      const boxEl = document.getElementById("yolo-result");
+      errEl.style.display = "none";
+      yoloBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        const res = await fetch("/predict/yolo", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        drawDetections(data.detections, data.image_size);
+
+        document.getElementById("det-count").textContent =
+          `Detections (${data.detections.length}) · Image ${data.image_size[0]}x${data.image_size[1]}`;
+
+        const listEl = document.getElementById("det-list");
+        listEl.innerHTML = data.detections.length
+          ? data.detections.map((d) => {
+              const color = PALETTE[d.class_id % PALETTE.length];
+              return `
+                <div class="det-item">
+                  <span style="color:${color}; font-weight:600;">${d.class_name} (${(d.confidence * 100).toFixed(1)}%)</span>
+                  <span style="color:var(--muted);">[${d.box.join(", ")}]</span>
+                </div>
+              `;
+            }).join("")
+          : `<div class="det-item"><span style="color:var(--muted);">No objects above confidence threshold.</span></div>`;
+
+        renderTelemetry(document.getElementById("yolo-telemetry"), data.telemetry);
+        boxEl.style.display = "flex";
+      } catch (err) {
+        errEl.textContent = `Error: ${err.message}`;
+        errEl.style.display = "block";
+      } finally {
+        yoloBtn.disabled = false;
+      }
+    });
+
+    refreshHealth();
+    setInterval(refreshHealth, 15000);
+  </script>
+</body>
+</html>

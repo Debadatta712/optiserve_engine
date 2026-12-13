@@ -26,15 +26,21 @@ class DistilBertEngine(BaseInferenceEngine):
         self.max_length = max_length
         self.max_batch_size = max_batch_size
 
+        ov_dir = Path(ov_path)
+        tokenizer_src = (
+            str(ov_dir)
+            if (ov_dir / "tokenizer_config.json").exists()
+            else model_name
+        )
         try:
             self.tokenizer = AutoTokenizer.from_pretrained(
-                model_name, local_files_only=True
+                tokenizer_src, local_files_only=True
             )
         except OSError:
             self.tokenizer = AutoTokenizer.from_pretrained(model_name)
 
         self.runner = create_runner(
-            backend, Path(trt_path), Path(ov_path), max_batch_size=max_batch_size
+            backend, Path(trt_path), ov_dir, max_batch_size=max_batch_size
         )
         self.output_name = self.runner.output_names[0]
 
