@@ -1,5 +1,10 @@
 # OptiServe Engine
 
+## Demo
+
+https://github.com/user-attachments/assets/6f01f958-0840-4ef8-a4a0-c6cf2e82a724
+
+
 **OptiServe Engine** is an end-to-end multi-backend AI inference optimization and serving system for **YOLOv8s** (object detection) and **DistilBERT** (sentiment classification), spanning **PyTorch FP32**, **ONNX Runtime**, **Intel OpenVINO INT8 (NNCF)**, and **NVIDIA TensorRT 11 FP16**, served behind a **FastAPI + `asyncio` dynamic micro-batching** server with automated accuracy retention gates and concurrent HTTP load benchmarks.
 
 ---
